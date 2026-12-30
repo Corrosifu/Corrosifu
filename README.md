@@ -19,8 +19,9 @@ I measure what works: baselines, honest metrics and documented limitations.
 
 <p align="center">
   <a href="https://github.com/Corrosifu/RAG_Fact_Checking"><img src="img/card-rag.svg" alt="RAG Fact-Checking: scientific QA over arXiv papers that verifies its own answers with NLI" width="410"></a>
-  <a href="https://github.com/Corrosifu/Spam_Detection"><img src="img/card-spam.svg" alt="Spam Detection: from heuristics to fine-tuned DistilBERT, F1 from 0.72 to 0.995" width="410"></a><br>
-  <a href="https://github.com/Corrosifu/Projet_MLA"><img src="img/card-adversarial.svg" alt="Adversarial ML: reproduction of Goodfellow et al. with tests; an FGSM-trained model fails under PGD" width="410"></a>
+  <a href="https://github.com/Corrosifu/market"><img src="img/card-market.svg" alt="Market: a marketplace built as a data platform with microservices, Kafka events, Spark streaming and a Delta lakehouse" width="410"></a><br>
+  <a href="https://github.com/Corrosifu/Spam_Detection"><img src="img/card-spam.svg" alt="Spam Detection: from heuristics to fine-tuned DistilBERT, F1 from 0.72 to 0.995" width="410"></a>
+  <a href="https://github.com/Corrosifu/Projet_MLA"><img src="img/card-adversarial.svg" alt="Adversarial ML: reproduction of Goodfellow et al. with tests; an FGSM-trained model fails under PGD" width="410"></a><br>
   <a href="https://github.com/Corrosifu/covid19_diagnosis"><img src="img/card-covid.svg" alt="COVID-19 Prediction: positivity from routine blood tests on incomplete data, accuracy 0.909, recall 0.706, AUC 0.824" width="410"></a>
 </p>
 
@@ -34,7 +35,7 @@ Small local language models write fluent answers that are sometimes not backed b
   <a href="https://github.com/Corrosifu/RAG_Fact_Checking/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Corrosifu/RAG_Fact_Checking/ci.yml?branch=main&style=flat-square&label=CI&labelColor=18181b" alt="CI status"></a>
   <img src="https://img.shields.io/github/last-commit/Corrosifu/RAG_Fact_Checking?style=flat-square&labelColor=18181b&color=8b5cf6&label=last%20commit" alt="Last commit">
   <img src="https://img.shields.io/github/stars/Corrosifu/RAG_Fact_Checking?style=flat-square&labelColor=18181b&color=8b5cf6&label=stars" alt="GitHub stars">
-  <img src="https://img.shields.io/badge/tests-164-8b5cf6?style=flat-square&labelColor=18181b" alt="164 tests">
+  <img src="https://img.shields.io/badge/tests-203-8b5cf6?style=flat-square&labelColor=18181b" alt="203 tests">
   <img src="https://img.shields.io/badge/runs%20on-CPU-8b5cf6?style=flat-square&labelColor=18181b" alt="Runs on CPU">
 </p>
 
@@ -59,8 +60,48 @@ Small local language models write fluent answers that are sometimes not backed b
 - On a 0.5B generator, the verifier flagged 5 of 6 sentences of a partly invented answer and confirmed 2 of 2 of a faithful one. Hand-checked samples, not a benchmark.
 - Then I measured it on a public benchmark, SciFact (300 claims). Fine-tuning the NLI verifier on the training claims lifted end-to-end accuracy from 48 % to **60 %** (always answering the majority class scores 41 %), and retrieval finds the evidence abstract in the top 5 for **90 %** of claims. Against published systems it does **not** compete on accuracy: 41 F1 in the open setting against 51 for the first baseline and 68–73 for recent GPU systems. Its case is cost and transparency: 105 M parameters, CPU only, 0.3 s per claim.
 - Adding 29,000 unrelated abstracts to the corpus (6.6 times its size) cost about 3 points of top-5 retrieval and left verification unchanged: what matters is that the corpus contains the evidence, not its size.
+- Against published systems the light verifier does **not compete on accuracy**: 41 Abstract Label-Only F1 (open setting) against 51 for the first SciFact baseline and 68-73 for recent GPU systems. Its case is cost and transparency: 105 M parameters in total, about 0.3 s per claim on 4 CPU cores.
+- An end-to-end evaluation (30 golden questions, no LLM judge) runs in CI and fails if a score drops by more than 0.05 below the stored baseline.
 
 [**→ Repository, documentation and limitations**](https://github.com/Corrosifu/RAG_Fact_Checking)
+
+---
+
+<h2><a href="https://github.com/Corrosifu/market"><img src="img/title-market.svg" alt="Market" width="100%"></a></h2>
+
+A marketplace with delivery, **built like a data platform**: microservices, event streams, a lakehouse and monitoring. It covers a whole order, from catalog to delivery: stock without overselling, payment, one shipment per seller, parcels assigned to hubs of limited capacity, real-time saturation detection, then analysis in a lakehouse.
+
+<p align="center">
+  <a href="https://github.com/Corrosifu/market/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Corrosifu/market/ci.yml?branch=main&style=flat-square&label=CI&labelColor=18181b" alt="CI status" height="28"></a>
+  <img src="https://img.shields.io/github/last-commit/Corrosifu/market?style=flat-square&labelColor=18181b&color=8b5cf6&label=last%20commit" alt="Last commit" height="28">
+  <img src="https://img.shields.io/github/stars/Corrosifu/market?style=flat-square&labelColor=18181b&color=8b5cf6&label=stars" alt="GitHub stars" height="28"><br>
+  <img src="img/badges/metrics-market.svg" alt="Kafka 3 brokers, Delta 4 zones, 7 services" height="28">
+</p>
+
+```mermaid
+flowchart LR
+    UI[React interface] --> GW[NGINX gateway<br/>auth_request]
+    GW --> SVC[auth, catalog, order, inventory,<br/>payment, delivery, dashboard-api]
+    SVC --> PG[(PostgreSQL)]
+    SVC --> MG[(MongoDB<br/>catalog)]
+    SIM[Carrier simulator] --> K{{Kafka<br/>3 brokers}}
+    SVC -- outbox --> K
+    K --> SP[Spark Structured Streaming]
+    SP --> PG
+    SP -- hubs.alerts --> K
+    K --> BATCH[Spark batch jobs]
+    BATCH --> LAKE[(Delta on MinIO<br/>raw, staging, curated, consumption)]
+```
+
+- **Orders:** idempotent creation (`Idempotency-Key`) and an orchestrated Saga (reserve stock, pay, confirm); if a step fails, the steps already done are compensated.
+- **Stock:** a conditional SQL update under `CHECK (available >= 0)`: no overselling, even under concurrency.
+- **Real time:** Spark Structured Streaming keeps each hub's occupancy (5-minute windows, 10-minute watermark) and publishes an alert when a hub reaches the saturation threshold (90 % by default).
+- **Lakehouse:** Delta tables on MinIO in four zones, quality rules with quarantine of rejected rows, customers pseudonymised from `staging`.
+- **Security and operations:** JWT RS256 checked at the gateway and again in each service, Prometheus metrics, OpenTelemetry traces in Jaeger, three Grafana dashboards, retry, circuit breaker and bulkhead between services.
+
+The demo data is a modified version of the real *Online Retail II* dataset (UCI, CC BY 4.0); everything else (sellers, stock, payments, hubs, shipments, events) is synthetic and marked as such on each row. Limits stated in the repository: single-host stack, alert thresholds are working assumptions, personal data is pseudonymised, not anonymised.
+
+[**→ Repository, architecture decisions and evidence**](https://github.com/Corrosifu/market)
 
 <details>
 <summary><b>Results at a glance</b> — spam detection, COVID-19 prediction and adversarial ML</summary>
